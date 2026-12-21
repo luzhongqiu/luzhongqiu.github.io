@@ -1,0 +1,92 @@
+---
+import { SITE } from '../config/site';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const resolvedAvatar = SITE.avatarPath
+  ? SITE.avatarPath.startsWith('http')
+    ? SITE.avatarPath
+    : `${base}${SITE.avatarPath.replace(/^\//, '')}`
+  : '';
+---
+
+<!-- Full-Viewport Unified Canvas: Avatar + ASCII Name + Flowing ASCII Intro Bytes -->
+<div
+  id="ascii-universe-layer"
+  class="fixed inset-0 z-10"
+  data-name={SITE.name}
+  data-line1={SITE.introLine1}
+  data-line2={SITE.introLine2}
+  data-default-avatar={resolvedAvatar}
+>
+  <canvas id="ascii-universe-canvas" class="block w-full h-full cursor-crosshair"></canvas>
+</div>
+
+<!-- Hidden File Picker (triggered via drag-and-drop or pressing 'U') -->
+<input id="global-avatar-input" type="file" accept="image/*" class="hidden" />
+
+<!-- Drag & Drop Photo Overlay (only visible while dragging an image file over window) -->
+<div id="global-drop-overlay" class="drop-overlay">
+  <div class="border border-dashed border-[var(--accent)] rounded-xl px-8 py-6 text-center bg-[var(--bg-elevated)] font-mono-tech">
+    <div class="text-xs tracking-[0.22em] text-[var(--accent)] mb-1.5">DROP_IMAGE // 0xFF</div>
+    <div class="text-xs text-[var(--text-muted)]">RELEASE TO MATERIALIZE ASCII BYTES</div>
+  </div>
+</div>
+
+<script>
+  import { AsciiUniverseEngine } from '../lib/ascii-engine';
+
+  declare global {
+    interface Window {
+      __ASCII_UNIVERSE__?: AsciiUniverseEngine;
+    }
+  }
+
+  const layer = document.getElementById('ascii-universe-layer');
+  const canvas = document.getElementById('ascii-universe-canvas') as HTMLCanvasElement | null;
+
+  if (canvas && layer) {
+    const engine = new AsciiUniverseEngine(canvas, {
+      name: layer.dataset.name || 'NIC',
+      introLine1: layer.dataset.line1 || 'CARVING INTELLIGENCE IN LATENT SPACE.',
+      introLine2: layer.dataset.line2 || 'AUTONOMOUS SYSTEMS // FLOWING BYTES.',
+      avatarPath: layer.dataset.defaultAvatar || null,
+    });
+    window.__ASCII_UNIVERSE__ = engine;
+
+    const fileInput = document.getElementById('global-avatar-input') as HTMLInputElement | null;
+    const dropOverlay = document.getElementById('global-drop-overlay');
+
+    fileInput?.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      await engine.loadImageFile(file);
+      fileInput.value = '';
+    });
+
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      e.preventDefault();
+      dragDepth++;
+      dropOverlay?.classList.add('active');
+    });
+    window.addEventListener('dragover', (e) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      e.preventDefault();
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) dropOverlay?.classList.remove('active');
+    });
+    window.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dropOverlay?.classList.remove('active');
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith('image/')) {
+        await engine.loadImageFile(file);
+      }
+    });
+  }
+</script>

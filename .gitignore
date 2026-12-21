@@ -1,10 +1,5 @@
-.DS_Store
-Thumbs.db
-db.json
-*.log
+dist/
+.astro/
 node_modules/
-public/
-.deploy*/
-.venv/
-package-lock.json
-.worktrees/
+.DS_Store
+*.log

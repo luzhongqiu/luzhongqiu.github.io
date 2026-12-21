@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AsciiUniverse from '../components/AsciiUniverse.astro';
+import { SITE } from '../config/site';
+---
+
+<Layout title={SITE.name}>
+  <AsciiUniverse />
+
+  <!-- Semantic accessible fallback (screen-reader only; visually 100% pure flowing ASCII canvas) -->
+  <main class="sr-only">
+    <h1>{SITE.name}</h1>
+    <p>{SITE.introLine1}</p>
+    <p>{SITE.introLine2}</p>
+  </main>
+</Layout>
